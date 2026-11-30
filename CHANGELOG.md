@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.13] - 2026-11-30
+
+### Fixed
+
+- Explain how to preserve an existing export checkpoint and keep the session active instead of recommending finalization after a collision.
+
 ## [0.3.12] - 2026-11-21
 
 ### Changed

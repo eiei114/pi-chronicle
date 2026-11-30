@@ -4,6 +4,7 @@ import fs, {
   existsSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -15,7 +16,6 @@ import { registerChronicleExport } from "../extensions/chronicle-export.ts";
 import {
   EMPTY_SESSION_ENTRIES,
   NO_ACTIVE_SESSION,
-  SNAPSHOT_ALREADY_EXISTS,
   SNAPSHOT_SAVED,
 } from "../lib/session-messages.ts";
 import { renderChronicle } from "../lib/render-chronicle.ts";
@@ -194,10 +194,8 @@ describe("chronicle:export", () => {
     await command.handler("", ctx);
     assert.equal(readFileSync(filePath, "utf8"), partialContent);
     assert.equal(notifications.length, 2);
-    assert.deepEqual(notifications[1], {
-      message: SNAPSHOT_ALREADY_EXISTS(filePath),
-      level: "warning",
-    });
+    assert.equal(notifications[1].level, "warning");
+    assert.ok(notifications[1].message.includes(filePath));
     assert.equal(notifications[0].level, "error");
     assert.ok(notifications[0].message.includes(filePath));
     assert.match(notifications[0].message, /move it aside only if you confirm it is incomplete/i);
@@ -227,26 +225,42 @@ describe("chronicle:export", () => {
     ]);
   });
 
-  it("refuses to overwrite an existing chronicle file", async () => {
+  it("explains repeated export collisions without replacing the checkpoint or ending the session", async (t) => {
     const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-export-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
     const session = makeSession(progressDir);
     const filePath = chronicleFilePath(session);
-    const existingContent = "existing snapshot";
-    writeFileSync(filePath, existingContent, "utf8");
-
     const { commands, pi } = createPiHarness();
     registerChronicleExport(pi, () => session);
-    const context = createContext();
+    const command = getCommand(commands, "chronicle:export");
+    const { ctx, notifications } = createContext();
 
-    await getCommand(commands, "chronicle:export").handler("", context.ctx);
+    await command.handler("", ctx);
+    assert.equal(notifications[0].level, "info");
+    const checkpoint = readFileSync(filePath);
+    const originalFiles = readdirSync(progressDir);
+    assert.match(checkpoint.toString("utf8"), /Started work/);
 
-    assert.equal(readFileSync(filePath, "utf8"), existingContent);
-    assert.deepEqual(context.notifications, [
-      {
-        message: SNAPSHOT_ALREADY_EXISTS(filePath),
-        level: "warning",
-      },
-    ]);
+    const expectedWarning = {
+      level: "warning",
+      message: `Chronicle file already exists: ${filePath}. Nothing was replaced; your session is still active. ` +
+        "Retrying at this path will hit the same file because the filename comes from the session start time. " +
+        "If you need a fresh checkpoint, inspect the existing file first. Only if you own it and choose to free this exact path, " +
+        "move the file to a safe location, then retry /chronicle:export.",
+    };
+
+    await command.handler("", ctx);
+    assert.deepEqual(notifications.slice(1), [expectedWarning]);
+    assert.deepEqual(readFileSync(filePath), checkpoint);
+    assert.deepEqual(readdirSync(progressDir), originalFiles);
+
+    session.marks.push({ time: new Date(2026, 8, 7, 11, 45), label: "Kept capturing" });
+    const sessionAfterCapture = structuredClone(session);
+    await command.handler("", ctx);
+    assert.deepEqual(notifications.slice(1), [expectedWarning, expectedWarning]);
+    assert.deepEqual(readFileSync(filePath), checkpoint);
+    assert.deepEqual(readdirSync(progressDir), originalFiles);
+    assert.deepEqual(session, sessionAfterCapture);
   });
 });
 
