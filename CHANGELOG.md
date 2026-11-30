@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.14] - 2026-12-01
+
+### Changed
+
+- Verify compatibility with Pi SDK 1.6.0, pin the development/test SDK dependencies, and refresh the actual-host smoke evidence.
+
 ## [0.3.13] - 2026-11-30
 
 ### Fixed
