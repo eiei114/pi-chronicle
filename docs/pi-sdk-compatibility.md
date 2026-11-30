@@ -1,12 +1,12 @@
-# Pi SDK 1.5.2 compatibility
+# Pi SDK 1.6.0 compatibility
 
 `pi-chronicle` is typechecked and behavior-smoked against these exact
 development/test SDK pins:
 
-- `@earendil-works/pi-agent-core`: `1.5.2`
-- `@earendil-works/pi-ai`: `1.5.2`
-- `@earendil-works/pi-coding-agent`: `1.5.2`
-- `@earendil-works/pi-tui`: `1.5.2`
+- `@earendil-works/pi-agent-core`: `1.6.0`
+- `@earendil-works/pi-ai`: `1.6.0`
+- `@earendil-works/pi-coding-agent`: `1.6.0`
+- `@earendil-works/pi-tui`: `1.6.0`
 
 These exact versions are development/test pins. Public peer dependency ranges
 remain `*`, so consumers retain control of their Pi host version.
@@ -14,9 +14,9 @@ remain `*`, so consumers retain control of their Pi host version.
 The extension APIs used by this package—`ExtensionAPI`,
 `ExtensionCommandContext`, `pi.registerCommand`,
 `pi.on("session_start", ...)`, `pi.sendUserMessage`, and the `ctx.ui`
-notification, status, input, and select methods—typecheck and load on 1.5.2.
+notification, status, input, and select methods—typecheck and load on 1.6.0.
 The historical API notes below describe changes introduced in earlier SDK
-releases; the current exact-pin compatibility evidence is for 1.5.2.
+releases; the current exact-pin compatibility evidence is for 1.6.0.
 The upstream v1.2.0 release changed `before_agent_start` events to a
 `messageType` union (`user` events have `prompt` and `images`; `custom` events
 have `message` and no `prompt`) and requires `deliverAs` for startup
@@ -30,14 +30,29 @@ so TypeBox-only features such as `Type.Refine()`, `Type.BigInt()`,
 tool arguments. `pi-chronicle` registers commands only: it has no tool argument
 schemas or TypeBox imports, so this migration does not affect it. The release
 also changes `pi-ai`'s TypeBox compatibility exports; this package does not
-import `Type`, `Static`, or `TSchema` from `pi-ai`. Reviewed the upstream
+import `Type`, `Static`, or `TSchema` from `pi-ai`.
+
+The v1.6.0 release changes extension component rendering: `render()` now
+returns `readonly string[]`, and `Container` returns the same cached array while
+its children are unchanged, so an extension that mutates render output in place
+—including a `Container` subclass calling `super.render()` or an embedded
+component's output—must copy it first. `pi-chronicle` registers commands only;
+it defines no `Component` or `Container` subclass, overrides no `render()`, and
+imports nothing from `pi-tui` or `pi-ai`, so this breaking change does not reach
+this package. The check is a source search over `extensions/`, `lib/`, and
+`scripts/` (no `Container`/`Component`/`render()` override hits) plus the
+1.6.0 smoke run below, which keeps all five behavior cases green through a real
+host.
+
+Reviewed the upstream
 [Pi v1.2.0](https://github.com/earendil-works/pi/releases/tag/v1.2.0),
 [v1.3.0](https://github.com/earendil-works/pi/releases/tag/v1.3.0),
-[v1.4.0](https://github.com/earendil-works/pi/releases/tag/v1.4.0), and
-[v1.5.0](https://github.com/earendil-works/pi/releases/tag/v1.5.0) release
+[v1.4.0](https://github.com/earendil-works/pi/releases/tag/v1.4.0),
+[v1.5.0](https://github.com/earendil-works/pi/releases/tag/v1.5.0), and
+[v1.6.0](https://github.com/earendil-works/pi/releases/tag/v1.6.0) release
 notes; no deprecated or removed API used by this package needs replacement.
 
-Run `npm run smoke:pi` for a real, local Pi 1.5.2 RPC host check. It loads this package
+Run `npm run smoke:pi` for a real, local Pi 1.6.0 RPC host check. It loads this package
 through the pinned CLI, checks actual session-start registration and the
 `/chronicle:status` feature response, verifies the handled empty-export warning
 without creating project files, starts a second host to verify reload and clean
