@@ -53,12 +53,13 @@ optional closing note
 | Use when | checkpoint mid-session | finalize and close |
 | Empty session | warns (no marks or beats) | allowed (writes empty sections) |
 
-**Recommendation:** Use export once mid-session to drop a vault-ready checkpoint without copy/paste. Continue marking and beating, then run end to overwrite the same filename with the final chronicle and optional closing note.
+**Recommendation:** Use `/chronicle:export` for a vault-ready checkpoint and keep capturing. Use `/chronicle:end` only when you're ready to finalize and close the session and accept replacing any file at that destination.
 
 ## Overwrite rules
 
-- `/chronicle:export` never silently replaces an existing chronicle file. If `Progress/chronicle-YYYYMMDD-HHmm.md` already exists, the command shows a warning and leaves the file unchanged.
-- `/chronicle:end` always writes the final chronicle for the session and overwrites the same deterministic filename. Use end when you are done and accept replacing an earlier export snapshot from the same session start time.
+- If `Progress/chronicle-YYYYMMDD-HHmm.md` already exists, `/chronicle:export` warns, replaces nothing, and leaves the session active. The filename comes from the session start time, so retrying at the same destination while it's occupied will warn again, even after recording more entries.
+- If you need a fresh checkpoint, inspect the existing file first. Only if you own it and choose to free that exact path, move it to a safe location to preserve it, then retry `/chronicle:export`. Copying the file alone does not free the path. If you don't own the file, leave it in place; you can keep capturing without exporting again.
+- `/chronicle:end` is for finalization, not collision recovery. It can replace the file at the same destination and closes the session on success.
 - Historical chronicle files from earlier sessions (different start times) are never touched by either command.
 
 See [`examples.md`](examples.md) for a full vault workflow example.
