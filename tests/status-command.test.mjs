@@ -100,9 +100,32 @@ describe("chronicle:status", () => {
     assert.equal(context.notifications.length, 1);
     assert.equal(context.notifications[0].level, "info");
     assert.match(context.notifications[0].message, /Session: 2026-09-07/);
+    assert.ok(context.notifications[0].message.includes(
+      `Project: pi-chronicle\nProgress: ${join("vault", "4_Project", "pi-chronicle", "Progress")}\n`,
+    ));
     assert.match(context.notifications[0].message, /Marks: 0/);
     assert.match(context.notifications[0].message, /Beats: 0/);
     assert.match(context.notifications[0].message, new RegExp(escapeRegex(EMPTY_SESSION_ENTRIES)));
+  });
+
+  it("shows the outside-vault Progress destination right after the Project line", async () => {
+    const session = makeSession({
+      project: {
+        key: "scratch",
+        progressDir: join("scratch", "Progress"),
+      },
+    });
+    const { commands, pi } = createPiHarness();
+    registerChronicleStatus(pi, () => session);
+    const context = createContext();
+
+    await getCommand(commands, "chronicle:status").handler("", context.ctx);
+
+    assert.equal(context.notifications.length, 1);
+    assert.equal(context.notifications[0].level, "info");
+    assert.ok(context.notifications[0].message.includes(
+      `Project: scratch\nProgress: ${join("scratch", "Progress")}\n`,
+    ));
   });
 
   it("omits the empty-session hint when marks or beats exist", async () => {

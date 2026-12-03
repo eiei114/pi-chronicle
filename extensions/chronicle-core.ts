@@ -67,6 +67,7 @@ export function registerChronicleStatus(
       const lines = [
         `Session: ${session.name}`,
         `Project: ${session.project.key}`,
+        `Progress: ${session.project.progressDir}`,
         `Started: ${started} (${elapsed})`,
         `Marks: ${session.marks.length}`,
         `Beats: ${session.beats.length}`,
