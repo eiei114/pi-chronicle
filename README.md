@@ -76,7 +76,7 @@ Then run:
 /chronicle:beat    → pick type → enter label
 /chronicle:export  → writes a mid-session snapshot without ending
 /chronicle:end     → optional closing note → writes chronicle md
-/chronicle:status  → show current session
+/chronicle:status  → show current session and Progress path
 /chronicle:distill → pick output format → hands off Progress/ artifact prompt
 /chronicle:novel   → sends follow-up prompt → Pi writes novel-YYYYMMDD-HHmm.md to project root
 ```
