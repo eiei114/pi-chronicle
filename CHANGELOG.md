@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.15] - 2026-12-03
+
+### Changed
+
+- Show the resolved `Progress/` destination on `/chronicle:status`, so the documented "confirm the path before ending a session" step works for detected projects and outside-vault folders.
+
 ## [0.3.14] - 2026-12-01
 
 ### Changed
