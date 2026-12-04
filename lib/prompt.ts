@@ -8,6 +8,16 @@ export const DISTILL_FORMAT_CONTRACTS = {
   fiction: "short narrative entrypoint aligned with /chronicle:novel, but reached through the distill format chooser.",
 } satisfies Record<DistillType, string>;
 
+/**
+ * Upper bound for the rendered timeline entries inside a follow-up prompt.
+ *
+ * `/chronicle:distill` and `/chronicle:novel` hand this text to the model as one
+ * follow-up message, so a long session must not produce an unbounded prompt. The
+ * session headers keep reporting the real mark/beat counts; only the entry list
+ * is capped, and the dropped entries are named on a single truncation line.
+ */
+export const TIMELINE_ENTRY_CHAR_BUDGET = 3000;
+
 const promptTimeFormatter = new Intl.DateTimeFormat("ja-JP", {
   hour: "2-digit",
   minute: "2-digit",
@@ -60,16 +70,36 @@ export function renderChronicleForPrompt(session: ChronicleSession): string {
   if (entries.length === 0) {
     lines.push("- (no marks or beats)");
   } else {
+    let usedChars = 0;
+    let kept = 0;
     for (const entry of entries) {
-      if (entry.kind === "mark") {
-        lines.push(`- ${formatPromptTime(entry.time)} — mark — ${entry.label}`);
-      } else {
-        lines.push(`- ${formatPromptTime(entry.time)} — beat:${entry.type} — ${entry.label}`);
-      }
+      const label = flattenLabel(entry.label);
+      const line =
+        entry.kind === "mark"
+          ? `- ${formatPromptTime(entry.time)} — mark — ${label}`
+          : `- ${formatPromptTime(entry.time)} — beat:${entry.type} — ${label}`;
+      // +1 for the newline that separates this entry from the previous one.
+      const cost = line.length + (kept > 0 ? 1 : 0);
+      if (usedChars + cost > TIMELINE_ENTRY_CHAR_BUDGET) break;
+      lines.push(line);
+      usedChars += cost;
+      kept += 1;
+    }
+
+    const omitted = entries.length - kept;
+    if (omitted > 0) {
+      lines.push(
+        `- (時系列 ${TIMELINE_ENTRY_CHAR_BUDGET} 文字の予算を超過したため、以降 ${omitted} 件を省略しました)`,
+      );
     }
   }
 
   return lines.join("\n");
+}
+
+/** Keep one entry on one timeline line, so a label cannot inject headings or fences. */
+function flattenLabel(label: string): string {
+  return label.replace(/\s+/g, " ").trim();
 }
 
 export function renderDistillPrompt(
