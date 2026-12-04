@@ -106,7 +106,7 @@ Choose the format by use case:
 - `essay` — reflective prose about what changed, why, and what was learned
 - `fiction` — short narrative entrypoint aligned with `/chronicle:novel`, but reached from the format chooser
 
-The prompt includes the session name, project key, start time, mark/beat counts, and chronological mark/beat labels. No active session or an empty session produces a warning instead; cancelling the selector is a no-op.
+The prompt includes the session name, project key, start time, full mark/beat counts, and chronological mark/beat labels, each label flattened to a single line. The timeline stops at a fixed character budget so a long session sends a bounded prompt; the counts still report the whole session, and one closing line names how many later entries were left out. No active session or an empty session produces a warning instead; cancelling the selector is a no-op.
 
 ## Novel follow-up
 
@@ -116,7 +116,7 @@ The prompt includes the session name, project key, start time, mark/beat counts,
 novel-YYYYMMDD-HHmm.md
 ```
 
-The prompt includes the session chronicle text rendered from marks and beats. No active session or a session with no marks or beats yet produces a warning instead — sessions auto-start when Pi loads, so an empty session usually means you have not recorded any marks or beats yet.
+The prompt includes the session chronicle text rendered from marks and beats, bounded the same way as `/chronicle:distill`: full counts, flattened one-line labels, and one line naming how many later entries the budget left out. No active session or a session with no marks or beats yet produces a warning instead — sessions auto-start when Pi loads, so an empty session usually means you have not recorded any marks or beats yet.
 
 ## Package contents
 
