@@ -5,8 +5,10 @@ import { registerChronicleDistill } from "../extensions/chronicle-distill.ts";
 import { registerChronicleNovel } from "../extensions/chronicle-novel.ts";
 import {
   DISTILL_FORMAT_CONTRACTS,
+  TIMELINE_ENTRY_CHAR_BUDGET,
   formatFilenameTs,
   renderChronicleForPrompt,
+  renderDistillPrompt,
 } from "../lib/prompt.ts";
 import {
   EMPTY_SESSION_ENTRIES,
@@ -223,6 +225,121 @@ describe("chronicle:novel", () => {
     assert.deepEqual(context.notifications, [
       { message: EMPTY_SESSION_ENTRIES, level: "warning" },
     ]);
+  });
+});
+
+describe("follow-up prompt bound", () => {
+  // Ceiling for a whole follow-up prompt: the rendered-entry budget plus the
+  // instructions, session headers, and output-path lines around it.
+  const MAX_FOLLOWUP_PROMPT_CHARS = 6000;
+  const ENTRY_LINE = /^- \d{2}:\d{2} — (?:mark|beat:\w+) — /;
+
+  function makeLongSession(markCount, beatCount, labelLength) {
+    return makeSession({
+      marks: Array.from({ length: markCount }, (_, index) => ({
+        time: new Date(2026, 7, 17, 10, 30 + index),
+        label: `mark ${index} `.padEnd(labelLength, "."),
+      })),
+      beats: Array.from({ length: beatCount }, (_, index) => ({
+        time: new Date(2026, 7, 17, 11, 30 + index),
+        type: "decision",
+        label: `beat ${index} `.padEnd(labelLength, "."),
+      })),
+    });
+  }
+
+  function entryLines(prompt) {
+    return prompt.split("\n").filter((line) => ENTRY_LINE.test(line));
+  }
+
+  it("bounds a 1,000-entry distill prompt and names the omitted entries", () => {
+    const prompt = renderDistillPrompt(makeLongSession(500, 500, 100), "flow");
+
+    assert.ok(
+      prompt.length <= MAX_FOLLOWUP_PROMPT_CHARS,
+      `expected at most ${MAX_FOLLOWUP_PROMPT_CHARS} chars, got ${prompt.length}`,
+    );
+
+    const kept = entryLines(prompt).length;
+    assert.ok(kept > 0, "expected the timeline to keep its earliest entries");
+    assert.ok(kept < 1000, `expected a truncated timeline, kept ${kept}`);
+    assert.match(prompt, new RegExp(escapeRegex(`以降 ${1000 - kept} 件を省略しました`)));
+  });
+
+  it("keeps the rendered timeline entries inside the exported budget", () => {
+    const prompt = renderChronicleForPrompt(makeLongSession(500, 500, 100));
+    const rendered = entryLines(prompt).join("\n").length;
+
+    assert.ok(
+      rendered <= TIMELINE_ENTRY_CHAR_BUDGET,
+      `expected at most ${TIMELINE_ENTRY_CHAR_BUDGET} rendered entry chars, got ${rendered}`,
+    );
+  });
+
+  it("still reports the real mark and beat counts for a truncated session", () => {
+    const prompt = renderChronicleForPrompt(makeLongSession(500, 500, 100));
+
+    assert.match(prompt, /マーク数: 500/);
+    assert.match(prompt, /ビート数: 500/);
+  });
+
+  it("bounds the novel follow-up prompt for a long session", async () => {
+    const { commands, sentMessages, pi } = createPiHarness();
+    registerChronicleNovel(pi, () => makeLongSession(500, 500, 100));
+    const context = createContext();
+
+    await getCommand(commands, "chronicle:novel").handler("", context.ctx);
+
+    assert.equal(sentMessages.length, 1);
+    assert.deepEqual(sentMessages[0].options, { deliverAs: "followUp" });
+    assert.ok(
+      sentMessages[0].prompt.length <= MAX_FOLLOWUP_PROMPT_CHARS,
+      `expected at most ${MAX_FOLLOWUP_PROMPT_CHARS} chars, got ${sentMessages[0].prompt.length}`,
+    );
+    assert.match(sentMessages[0].prompt, /件を省略しました/);
+  });
+
+  it("flattens a multi-line label into one entry line", () => {
+    const prompt = renderChronicleForPrompt(makeSession({
+      marks: [
+        {
+          time: new Date(2026, 7, 17, 10, 35),
+          label: "First line\n### 時系列\n~~~\ninjected fence",
+        },
+      ],
+      beats: [],
+    }));
+
+    assert.deepEqual(prompt.split("\n").filter((line) => line.startsWith("- ")), [
+      "- 10:35 — mark — First line ### 時系列 ~~~ injected fence",
+    ]);
+    assert.equal((prompt.match(/^### 時系列$/gm) ?? []).length, 1);
+    assert.doesNotMatch(prompt, /^[ \t]*~~~/m);
+  });
+
+  it("renders a short session unchanged apart from flattened labels", () => {
+    const session = makeSession();
+    const prompt = renderChronicleForPrompt(session);
+
+    assert.equal(prompt, [
+      "セッション名: Sprint distill",
+      "プロジェクトキー: pi-chronicle",
+      `開始時刻: ${session.startedAt.toLocaleString("ja-JP")}`,
+      "マーク数: 1",
+      "ビート数: 1",
+      "",
+      "### 時系列",
+      "- 10:35 — mark — Outlined distill prompt",
+      "- 10:40 — beat:decision — Use followUp handoff",
+    ].join("\n"));
+    assert.doesNotMatch(prompt, /省略しました/);
+  });
+
+  it("keeps the empty-timeline fallback without a truncation line", () => {
+    const prompt = renderChronicleForPrompt(makeSession({ marks: [], beats: [] }));
+
+    assert.match(prompt, /- \(no marks or beats\)$/);
+    assert.doesNotMatch(prompt, /省略しました/);
   });
 });
 

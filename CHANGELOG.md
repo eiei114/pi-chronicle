@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.16] - 2026-12-04
+
+### Fixed
+
+- Enforce the documented bound on the `/chronicle:distill` and `/chronicle:novel` follow-up prompts: the rendered timeline stops at a 3,000-character entry budget and adds one line naming how many later entries were omitted, so a long session no longer sends an unbounded follow-up message. `マーク数` and `ビート数` still report the session counts.
+- Flatten each mark/beat label to one line before rendering it, so a multi-line label can no longer split the timeline or inject a `### 時系列` heading or a `~~~` fence into the prompt.
+
 ## [0.3.15] - 2026-12-03
 
 ### Changed
