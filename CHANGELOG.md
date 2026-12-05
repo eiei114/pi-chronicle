@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.21] - 2026-12-09
+
+### Fixed
+
+- Record one capture instant per `/chronicle:mark` and `/chronicle:beat`: the confirmation now prints the time from the same clock read that is stored on the entry, so a capture landing on a minute boundary no longer confirms `@ 15:00` while the chronicle markdown and the distill/novel timeline record `14:59`. Labels, prompts, cancellation, footer counts, and message wording are unchanged.
+
 ## [0.3.20] - 2026-12-08
 
 ### Changed
