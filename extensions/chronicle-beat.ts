@@ -10,6 +10,7 @@ import { formatChronicleFooterStatus, formatTime } from "./chronicle-core.ts";
 export function registerChronicleBeat(
   pi: ExtensionAPI,
   getSession: () => ChronicleSession | undefined,
+  now: () => Date = () => new Date(),
 ): void {
   pi.registerCommand("chronicle:beat", {
     description: "Add a typed beat to the current chronicle session",
@@ -34,14 +35,17 @@ export function registerChronicleBeat(
       const label = await ctx.ui.input("Label:");
       if (label === undefined || label.trim() === "") return;
 
+      // One capture reads the clock once: the stored time and the confirmation
+      // must be the same instant, or a minute boundary prints the next minute.
+      const at = now();
       session.beats.push({
-        time: new Date(),
+        time: at,
         type: beatType,
         label: label.trim(),
       });
       ctx.ui.setStatus("chronicle", formatChronicleFooterStatus(session));
       ctx.ui.notify(
-        `Beat: ${beatType} · ${label.trim()} @ ${formatTime(new Date())}`,
+        `Beat: ${beatType} · ${label.trim()} @ ${formatTime(at)}`,
         "info",
       );
     },
