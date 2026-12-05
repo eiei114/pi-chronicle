@@ -4,7 +4,7 @@ import { execSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { detectProject, resolveProject } from "../lib/project.ts";
+import { detectProject, findVaultRoot, resolveProject } from "../lib/project.ts";
 
 function withTempDir(fn) {
   const dir = mkdtempSync(join(tmpdir(), "pi-chronicle-project-"));
@@ -81,6 +81,67 @@ describe("detectProject", () => {
   });
 });
 
+describe("findVaultRoot", () => {
+  it("finds a .obsidian vault root a few levels above cwd", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      const cwd = join(vault, "Inbox", "Today", "Notes");
+      mkdirSync(join(vault, ".obsidian"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.equal(findVaultRoot(cwd), vault);
+    });
+  });
+
+  it("finds a .pi vault root a few levels above cwd", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      const cwd = join(vault, "Inbox", "Today", "Notes");
+      mkdirSync(join(vault, ".pi"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.equal(findVaultRoot(cwd), vault);
+    });
+  });
+
+  it("finds a vault root exactly 19 parents up (last walk iteration)", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      // Short segment names keep the fixture under Windows MAX_PATH.
+      const levels = Array.from({ length: 19 }, (_, i) => `d${i}`);
+      const cwd = join(vault, ...levels);
+      mkdirSync(join(vault, ".obsidian"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.equal(findVaultRoot(cwd), vault);
+    });
+  });
+
+  it("returns undefined when the vault root is 20 parents up (past the walk limit)", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      const levels = Array.from({ length: 20 }, (_, i) => `d${i}`);
+      const cwd = join(vault, ...levels);
+      mkdirSync(join(vault, ".obsidian"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.equal(findVaultRoot(cwd), undefined);
+    });
+  });
+
+  it("returns undefined when the vault root is deeper than the walk limit", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      const levels = Array.from({ length: 24 }, (_, i) => `d${i}`);
+      const cwd = join(vault, ...levels);
+      mkdirSync(join(vault, ".obsidian"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.equal(findVaultRoot(cwd), undefined);
+    });
+  });
+});
+
 describe("resolveProject", () => {
   it("uses detected project paths before fallback keys", () => {
     withTempDir((root) => {
@@ -121,6 +182,21 @@ describe("resolveProject", () => {
       assert.deepEqual(resolveProject(cwd, "pi-chronicle"), {
         key: "pi-chronicle",
         progressDir: join(vault, "4_Project", "pi-chronicle", "Progress"),
+      });
+    });
+  });
+
+  it("falls back to cwd/Progress when the vault root is deeper than the walk limit", () => {
+    withTempDir((root) => {
+      const vault = join(root, "vault");
+      const levels = Array.from({ length: 24 }, (_, i) => `d${i}`);
+      const cwd = join(vault, ...levels);
+      mkdirSync(join(vault, ".obsidian"), { recursive: true });
+      mkdirSync(cwd, { recursive: true });
+
+      assert.deepEqual(resolveProject(cwd), {
+        key: "scratch",
+        progressDir: join(cwd, "Progress"),
       });
     });
   });
