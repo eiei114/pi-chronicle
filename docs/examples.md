@@ -35,6 +35,8 @@ See [`chronicle-format.md`](chronicle-format.md) for export vs end overwrite rul
 
 The export snapshot's `ended:` line is the checkpoint write time, not a session finish. The session stays active until `/chronicle:end`.
 
+Canceling the `/chronicle:end` closing-note prompt leaves the export snapshot untouched and the session active, so you can keep capturing or retry `/chronicle:end` later. Submitting an empty note still finalizes and overwrites the file without a `## Closing` section.
+
 ## Output file
 
 ```markdown

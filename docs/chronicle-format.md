@@ -60,6 +60,7 @@ optional closing note
 - If `Progress/chronicle-YYYYMMDD-HHmm.md` already exists, `/chronicle:export` warns, replaces nothing, and leaves the session active. The filename comes from the session start time, so retrying at the same destination while it's occupied will warn again, even after recording more entries.
 - If you need a fresh checkpoint, inspect the existing file first. Only if you own it and choose to free that exact path, move it to a safe location to preserve it, then retry `/chronicle:export`. Copying the file alone does not free the path. If you don't own the file, leave it in place; you can keep capturing without exporting again.
 - `/chronicle:end` is for finalization, not collision recovery. It can replace the file at the same destination and closes the session on success.
+- Canceling the `/chronicle:end` closing-note prompt writes nothing: any existing file at that destination stays byte-identical and the session stays active. An empty answer is not a cancel — it finalizes and overwrites with no `## Closing` section.
 - Historical chronicle files from earlier sessions (different start times) are never touched by either command.
 
 See [`examples.md`](examples.md) for a full vault workflow example.
