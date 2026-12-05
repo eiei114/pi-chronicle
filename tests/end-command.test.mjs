@@ -89,6 +89,63 @@ describe("chronicle:end", () => {
     assert.deepEqual(context.statusUpdates, [{ key: "chronicle", value: "" }]);
   });
 
+  it("canceling the closing-note prompt writes nothing and keeps the session active", async (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-end-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const originalSession = structuredClone(session);
+    const filePath = chronicleFilePath(session);
+    const existingSnapshot = "Existing export snapshot\n";
+    writeFileSync(filePath, existingSnapshot, "utf8");
+    let activeSession = session;
+    const sessionUpdates = [];
+    const { commands, pi } = createPiHarness();
+    registerChronicleEnd(pi, () => activeSession, (next) => {
+      sessionUpdates.push(next);
+      activeSession = next;
+    });
+    const context = createContext(undefined);
+
+    await getCommand(commands, "chronicle:end").handler("", context.ctx);
+
+    assert.equal(readFileSync(filePath, "utf8"), existingSnapshot);
+    assert.equal(activeSession, session);
+    assert.deepEqual(session, originalSession);
+    assert.deepEqual(sessionUpdates, []);
+    assert.deepEqual(context.notifications, []);
+    assert.deepEqual(context.statusUpdates, []);
+  });
+
+  it("an empty closing note still finalizes without a Closing section", async (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-end-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const filePath = chronicleFilePath(session);
+    writeFileSync(filePath, "Existing export snapshot", "utf8");
+    let activeSession = session;
+    const { commands, pi } = createPiHarness();
+    registerChronicleEnd(
+      pi,
+      () => activeSession,
+      (next) => {
+        activeSession = next;
+      },
+    );
+    const context = createContext("");
+
+    await getCommand(commands, "chronicle:end").handler("", context.ctx);
+
+    const content = readFileSync(filePath, "utf8");
+    assert.doesNotMatch(content, /Existing export snapshot/);
+    assert.doesNotMatch(content, /## Closing/);
+    assert.match(content, /CI 緑/);
+    assert.equal(activeSession, undefined);
+    assert.deepEqual(context.notifications, [
+      { message: `Chronicle saved: ${filePath}`, level: "info" },
+    ]);
+    assert.deepEqual(context.statusUpdates, [{ key: "chronicle", value: "" }]);
+  });
+
   it("reports a final-save failure and lets the same session retry", async (t) => {
     const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-end-"));
     t.after(() => rmSync(progressDir, { recursive: true, force: true }));

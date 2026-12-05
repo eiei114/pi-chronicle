@@ -21,6 +21,10 @@ export function registerChronicleEnd(
       }
 
       const closingNote = await ctx.ui.input("Closing note (optional):");
+      if (closingNote === undefined) {
+        // Cancel: write nothing and keep the session (and any export snapshot) intact.
+        return;
+      }
 
       let result;
       try {

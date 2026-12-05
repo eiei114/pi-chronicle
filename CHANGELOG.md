@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.17] - 2026-12-05
+
+### Fixed
+
+- Preserve the chronicle markdown file when the `/chronicle:end` closing-note prompt is canceled: canceling now writes nothing, sends no notification, and leaves the session active, so an existing `/chronicle:export` snapshot at the same path survives a mistaken `/chronicle:end`. Submitting an empty note still finalizes and overwrites the file without a `## Closing` section.
+
 ## [0.3.16] - 2026-12-04
 
 ### Fixed
