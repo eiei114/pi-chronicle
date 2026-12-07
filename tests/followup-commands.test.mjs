@@ -1,5 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerChronicleDistill } from "../extensions/chronicle-distill.ts";
 import { registerChronicleNovel } from "../extensions/chronicle-novel.ts";
@@ -7,8 +9,10 @@ import {
   DISTILL_FORMAT_CONTRACTS,
   TIMELINE_ENTRY_CHAR_BUDGET,
   formatFilenameTs,
+  pickFreeArtifactPath,
   renderChronicleForPrompt,
   renderDistillPrompt,
+  renderKeptArtifactLine,
 } from "../lib/prompt.ts";
 import {
   EMPTY_SESSION_ENTRIES,
@@ -340,6 +344,203 @@ describe("follow-up prompt bound", () => {
 
     assert.match(prompt, /- \(no marks or beats\)$/);
     assert.doesNotMatch(prompt, /省略しました/);
+  });
+});
+
+describe("follow-up artifact collisions", () => {
+  const MAX_FOLLOWUP_PROMPT_CHARS = 6000;
+
+  async function withTempDir(run) {
+    const dir = mkdtempSync(join(tmpdir(), "chronicle-followup-"));
+    try {
+      await run(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  function occupy(dir, filename) {
+    writeFileSync(join(dir, filename), "earlier artifact", "utf8");
+  }
+
+  function makeLongSession(progressDir) {
+    return makeSession({
+      project: { key: "pi-chronicle", progressDir },
+      marks: Array.from({ length: 500 }, (_, index) => ({
+        time: new Date(2026, 7, 17, 10, 30 + index),
+        label: `mark ${index} `.padEnd(100, "."),
+      })),
+      beats: Array.from({ length: 500 }, (_, index) => ({
+        time: new Date(2026, 7, 17, 11, 30 + index),
+        type: "decision",
+        label: `beat ${index} `.padEnd(100, "."),
+      })),
+    });
+  }
+
+  it("pickFreeArtifactPath only checks existence and writes nothing", async () => {
+    await withTempDir((dir) => {
+      assert.deepEqual(pickFreeArtifactPath(dir, "artifact"), {
+        outputPath: join(dir, "artifact.md"),
+        filename: "artifact.md",
+      });
+      assert.deepEqual(readdirSync(dir), []);
+
+      occupy(dir, "artifact.md");
+      assert.deepEqual(pickFreeArtifactPath(dir, "artifact"), {
+        outputPath: join(dir, "artifact-2.md"),
+        filename: "artifact-2.md",
+        keptExistingPath: join(dir, "artifact.md"),
+      });
+      assert.deepEqual(readdirSync(dir), ["artifact.md"]);
+
+      occupy(dir, "artifact-2.md");
+      assert.deepEqual(pickFreeArtifactPath(dir, "artifact"), {
+        outputPath: join(dir, "artifact-3.md"),
+        filename: "artifact-3.md",
+        keptExistingPath: join(dir, "artifact.md"),
+      });
+      assert.deepEqual(readdirSync(dir).sort(), ["artifact-2.md", "artifact.md"]);
+    });
+  });
+
+  it("pickFreeArtifactPath works for a directory that does not exist yet", async () => {
+    await withTempDir((dir) => {
+      const missingDir = join(dir, "Progress");
+      assert.deepEqual(pickFreeArtifactPath(missingDir, "artifact"), {
+        outputPath: join(missingDir, "artifact.md"),
+        filename: "artifact.md",
+      });
+      assert.deepEqual(readdirSync(dir), []);
+    });
+  });
+
+  it("distill names the unsuffixed path when no artifact exists", async () => {
+    await withTempDir((dir) => {
+      const session = makeSession({
+        project: { key: "pi-chronicle", progressDir: dir },
+      });
+      const filename = `chronicle-distill-flow-${formatFilenameTs(session.startedAt)}.md`;
+      const prompt = renderDistillPrompt(session, "flow");
+
+      assert.match(prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, filename)}`)));
+      assert.match(prompt, new RegExp(escapeRegex(`推奨ファイル名: ${filename}`)));
+      assert.doesNotMatch(prompt, /既存の成果物/);
+      assert.deepEqual(readdirSync(dir), []);
+    });
+  });
+
+  it("distill keeps the earlier artifact and moves to -2, then -3", async () => {
+    await withTempDir(async (dir) => {
+      const session = makeSession({
+        project: { key: "pi-chronicle", progressDir: dir },
+      });
+      const base = `chronicle-distill-flow-${formatFilenameTs(session.startedAt)}`;
+      occupy(dir, `${base}.md`);
+
+      const { commands, sentMessages, pi } = createPiHarness();
+      registerChronicleDistill(pi, () => session);
+      const context = createContext({ selectResult: "flow" });
+      await getCommand(commands, "chronicle:distill").handler("", context.ctx);
+
+      assert.equal(sentMessages.length, 1);
+      const prompt = sentMessages[0].prompt;
+      assert.match(prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-2.md`)}`)));
+      assert.match(prompt, new RegExp(escapeRegex(`推奨ファイル名: ${base}-2.md`)));
+      assert.match(prompt, new RegExp(escapeRegex(renderKeptArtifactLine(join(dir, `${base}.md`)))));
+      assert.deepEqual(readdirSync(dir), [`${base}.md`]);
+
+      occupy(dir, `${base}-2.md`);
+      const second = renderDistillPrompt(session, "flow");
+      assert.match(second, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-3.md`)}`)));
+      assert.match(second, new RegExp(escapeRegex(renderKeptArtifactLine(join(dir, `${base}.md`)))));
+      assert.deepEqual(readdirSync(dir).sort(), [`${base}-2.md`, `${base}.md`]);
+    });
+  });
+
+  it("novel names the unsuffixed project-root path when no artifact exists", async () => {
+    await withTempDir(async (dir) => {
+      const session = makeSession({
+        project: { key: "pi-chronicle", progressDir: join(dir, "Progress") },
+      });
+      const { commands, sentMessages, pi } = createPiHarness();
+      registerChronicleNovel(pi, () => session);
+      await getCommand(commands, "chronicle:novel").handler("", createContext().ctx);
+
+      const filename = `novel-${formatFilenameTs(session.startedAt)}.md`;
+      assert.equal(sentMessages.length, 1);
+      assert.match(sentMessages[0].prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, filename)}`)));
+      assert.doesNotMatch(sentMessages[0].prompt, /既存の成果物/);
+      assert.deepEqual(readdirSync(dir), []);
+    });
+  });
+
+  it("novel keeps the earlier story and moves to -2, then -3", async () => {
+    await withTempDir(async (dir) => {
+      const session = makeSession({
+        project: { key: "pi-chronicle", progressDir: join(dir, "Progress") },
+      });
+      const base = `novel-${formatFilenameTs(session.startedAt)}`;
+      occupy(dir, `${base}.md`);
+
+      const { commands, sentMessages, pi } = createPiHarness();
+      registerChronicleNovel(pi, () => session);
+      await getCommand(commands, "chronicle:novel").handler("", createContext().ctx);
+
+      assert.equal(sentMessages.length, 1);
+      const prompt = sentMessages[0].prompt;
+      assert.match(prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-2.md`)}`)));
+      assert.match(prompt, new RegExp(escapeRegex(renderKeptArtifactLine(join(dir, `${base}.md`)))));
+      assert.deepEqual(readdirSync(dir), [`${base}.md`]);
+
+      occupy(dir, `${base}-2.md`);
+      await getCommand(commands, "chronicle:novel").handler("", createContext().ctx);
+      assert.equal(sentMessages.length, 2);
+      assert.match(sentMessages[1].prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-3.md`)}`)));
+      assert.match(sentMessages[1].prompt, new RegExp(escapeRegex(renderKeptArtifactLine(join(dir, `${base}.md`)))));
+      assert.deepEqual(readdirSync(dir).sort(), [`${base}-2.md`, `${base}.md`]);
+    });
+  });
+
+  it("keeps a collision distill prompt bounded with flattened one-line entries", async () => {
+    await withTempDir((dir) => {
+      const session = makeLongSession(dir);
+      const base = `chronicle-distill-flow-${formatFilenameTs(session.startedAt)}`;
+      occupy(dir, `${base}.md`);
+      occupy(dir, `${base}-2.md`);
+
+      const prompt = renderDistillPrompt(session, "flow");
+      assert.ok(
+        prompt.length <= MAX_FOLLOWUP_PROMPT_CHARS,
+        `expected at most ${MAX_FOLLOWUP_PROMPT_CHARS} chars, got ${prompt.length}`,
+      );
+      assert.match(prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-3.md`)}`)));
+      assert.match(prompt, new RegExp(escapeRegex(renderKeptArtifactLine(join(dir, `${base}.md`)))));
+      assert.match(prompt, /件を省略しました/);
+      assert.equal((prompt.match(/^### 時系列$/gm) ?? []).length, 1);
+    });
+  });
+
+  it("keeps a collision novel prompt bounded with flattened one-line entries", async () => {
+    await withTempDir(async (dir) => {
+      const session = makeLongSession(join(dir, "Progress"));
+      const base = `novel-${formatFilenameTs(session.startedAt)}`;
+      occupy(dir, `${base}.md`);
+
+      const { commands, sentMessages, pi } = createPiHarness();
+      registerChronicleNovel(pi, () => session);
+      await getCommand(commands, "chronicle:novel").handler("", createContext().ctx);
+
+      assert.equal(sentMessages.length, 1);
+      const prompt = sentMessages[0].prompt;
+      assert.ok(
+        prompt.length <= MAX_FOLLOWUP_PROMPT_CHARS,
+        `expected at most ${MAX_FOLLOWUP_PROMPT_CHARS} chars, got ${prompt.length}`,
+      );
+      assert.match(prompt, new RegExp(escapeRegex(`出力ファイル: ${join(dir, `${base}-2.md`)}`)));
+      assert.match(prompt, /件を省略しました/);
+      assert.equal((prompt.match(/^### 時系列$/gm) ?? []).length, 1);
+    });
   });
 });
 

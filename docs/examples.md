@@ -78,6 +78,8 @@ The follow-up prompt includes the session name, project key, start time, mark co
 
 A typical `flow` artifact can then summarize the work flow, decisions, blockers, reverts, milestones, and next action in Markdown.
 
+Running `/chronicle:distill flow` again in the same session keeps the first artifact: the prompt recommends `Progress/chronicle-distill-flow-20260605-1430-2.md` (then `-3.md`, … for the first free path) and states that the earlier artifact at the unsuffixed path must be kept, not deleted or overwritten.
+
 ## Novel follow-up
 
 Use `/chronicle:novel` while a session still has marks or beats. Pi Chronicle renders a bounded follow-up prompt; the follow-up agent writes one short-novel Markdown file in the project root.
@@ -89,6 +91,8 @@ Use `/chronicle:novel` while a session still has marks or beats. Pi Chronicle re
 ```
 
 The follow-up prompt includes the session chronicle text rendered from marks and beats. No active session or an empty session (no marks or beats yet) produces a warning instead — sessions auto-start when Pi loads.
+
+Repeating `/chronicle:novel` in the same session keeps the earlier story: the prompt asks for `novel-20260605-1430-2.md` (then `-3.md`, … for the first free path) in the project root and states that the earlier `novel-20260605-1430.md` must be kept, not deleted or overwritten.
 
 ## Project output locations
 

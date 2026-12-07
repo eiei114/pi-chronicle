@@ -108,6 +108,8 @@ Choose the format by use case:
 
 The prompt includes the session name, project key, start time, full mark/beat counts, and chronological mark/beat labels, each label flattened to a single line. The timeline stops at a fixed character budget so a long session sends a bounded prompt; the counts still report the whole session, and one closing line names how many later entries were left out. No active session or an empty session produces a warning instead; cancelling the selector is a no-op.
 
+If an artifact already exists at the recommended path (for example after running `/chronicle:distill flow` twice in one session), the prompt keeps it: it recommends the first free suffixed path (`chronicle-distill-<format>-YYYYMMDD-HHmm-2.md`, then `-3.md`, …) and tells the agent to leave the earlier artifact in place, never delete or overwrite it. The path check only reads existence; Pi Chronicle itself writes nothing.
+
 ## Novel follow-up
 
 `/chronicle:novel` does not call an LLM directly or synchronously write a file. It renders a bounded follow-up prompt from the active session and sends it through Pi, asking the follow-up agent to write one Markdown file in the project root:
@@ -117,6 +119,8 @@ novel-YYYYMMDD-HHmm.md
 ```
 
 The prompt includes the session chronicle text rendered from marks and beats, bounded the same way as `/chronicle:distill`: full counts, flattened one-line labels, and one line naming how many later entries the budget left out. No active session or a session with no marks or beats yet produces a warning instead — sessions auto-start when Pi loads, so an empty session usually means you have not recorded any marks or beats yet.
+
+Repeating `/chronicle:novel` in one session keeps the earlier story: when `novel-YYYYMMDD-HHmm.md` already exists in the project root, the prompt asks for the first free suffixed path (`novel-YYYYMMDD-HHmm-2.md`, then `-3.md`, …) and tells the agent to keep the earlier file untouched.
 
 ## Package contents
 

@@ -63,4 +63,8 @@ optional closing note
 - Canceling the `/chronicle:end` closing-note prompt writes nothing: any existing file at that destination stays byte-identical and the session stays active. An empty answer is not a cancel — it finalizes and overwrites with no `## Closing` section.
 - Historical chronicle files from earlier sessions (different start times) are never touched by either command.
 
+## Follow-up artifacts
+
+The `/chronicle:distill` and `/chronicle:novel` handoffs follow a keep-existing rule instead of fail-closed or overwrite: if an artifact already exists at the deterministic path (`Progress/chronicle-distill-<format>-YYYYMMDD-HHmm.md` or `novel-YYYYMMDD-HHmm.md`), the prompt recommends the first free suffixed path (`<base>-2.md`, then `<base>-3.md`, …) and states that the earlier artifact at the base path must be kept — the agent is told never to delete or overwrite it. The path choice only checks existence; Pi Chronicle creates no file and writes nothing itself. With no existing artifact, the unsuffixed path is recommended as before.
+
 See [`examples.md`](examples.md) for a full vault workflow example.

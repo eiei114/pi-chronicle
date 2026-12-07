@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.18] - 2026-12-07
+
+### Fixed
+
+- Keep an existing distill or novel artifact instead of overwriting it: when the deterministic follow-up path (`Progress/chronicle-distill-<format>-YYYYMMDD-HHmm.md` or `novel-YYYYMMDD-HHmm.md`) already exists, the handoff prompt recommends the first free suffixed path (`-2.md`, then `-3.md`, …) and tells the agent to keep the earlier artifact at the base path untouched. The path choice only checks existence and writes nothing; with no existing artifact the unsuffixed path is recommended as before.
+
 ## [0.3.17] - 2026-12-05
 
 ### Fixed
