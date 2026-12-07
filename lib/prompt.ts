@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ChronicleSession, DistillType } from "./session.ts";
 
@@ -35,6 +36,36 @@ export function formatFilenameTs(date: Date): string {
   const h = String(date.getHours()).padStart(2, "0");
   const mi = String(date.getMinutes()).padStart(2, "0");
   return `${y}${mo}${d}-${h}${mi}`;
+}
+
+export type FreeArtifactPath = {
+  outputPath: string;
+  filename: string;
+  /** Set only when a suffix was needed: the earlier artifact to keep untouched. */
+  keptExistingPath?: string;
+};
+
+/**
+ * Pick the first free follow-up artifact path: `<base>.md`, then `<base>-2.md`,
+ * `<base>-3.md`, … Only checks existence; creates no directory and writes no file.
+ */
+export function pickFreeArtifactPath(dir: string, base: string): FreeArtifactPath {
+  const basePath = join(dir, `${base}.md`);
+  if (!existsSync(basePath)) {
+    return { outputPath: basePath, filename: `${base}.md` };
+  }
+  for (let suffix = 2; ; suffix += 1) {
+    const filename = `${base}-${suffix}.md`;
+    const outputPath = join(dir, filename);
+    if (!existsSync(outputPath)) {
+      return { outputPath, filename, keptExistingPath: basePath };
+    }
+  }
+}
+
+/** One prompt line telling the agent to keep the earlier artifact in place. */
+export function renderKeptArtifactLine(keptExistingPath: string): string {
+  return `既存の成果物 ${keptExistingPath} はそのまま残してください。削除や上書きはしないでください。`;
 }
 
 export function renderChronicleForPrompt(session: ChronicleSession): string {
@@ -106,8 +137,11 @@ export function renderDistillPrompt(
   session: ChronicleSession,
   format: DistillType,
 ): string {
-  const filename = `chronicle-distill-${format}-${formatFilenameTs(session.startedAt)}.md`;
-  const outputPath = join(session.project.progressDir, filename);
+  const base = `chronicle-distill-${format}-${formatFilenameTs(session.startedAt)}`;
+  const { outputPath, filename, keptExistingPath } = pickFreeArtifactPath(
+    session.project.progressDir,
+    base,
+  );
 
   return [
     "以下の作業セッション記録を元に、再利用できるMarkdown成果物を1つ作成してください。",
@@ -115,6 +149,7 @@ export function renderDistillPrompt(
     "",
     `出力ファイル: ${outputPath}`,
     `推奨ファイル名: ${filename}`,
+    ...(keptExistingPath ? [renderKeptArtifactLine(keptExistingPath)] : []),
     "出力形式: Markdown。見出し・段落・箇条書きを使い、Markdown本文だけを作成してください。",
     "",
     "## 選択フォーマット",

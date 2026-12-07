@@ -6,7 +6,9 @@ import type { ChronicleSession } from "../lib/session.ts";
 import {
   formatFilenameTs,
   hasChronicleEntries,
+  pickFreeArtifactPath,
   renderChronicleForPrompt,
+  renderKeptArtifactLine,
 } from "../lib/prompt.ts";
 import {
   EMPTY_SESSION_ENTRIES,
@@ -34,9 +36,11 @@ export function registerChronicleNovel(
 
       const chronicleText = renderChronicleForPrompt(session);
       const ts = formatFilenameTs(session.startedAt);
-      const filename = `novel-${ts}.md`;
       const projectRoot = join(session.project.progressDir, "..");
-      const outputPath = join(projectRoot, filename);
+      const { outputPath, keptExistingPath } = pickFreeArtifactPath(
+        projectRoot,
+        `novel-${ts}`,
+      );
 
       const prompt = [
         `以下の作業セッション記録を元に、短編小説を書いてください。`,
@@ -44,6 +48,7 @@ export function registerChronicleNovel(
         `技術用語はそのまま使って構いませんが、ストーリーとして読めるようにしてください。`,
         ``,
         `出力ファイル: ${outputPath}`,
+        ...(keptExistingPath ? [renderKeptArtifactLine(keptExistingPath)] : []),
         `形式: Markdown (見出し・段落付き)`,
         ``,
         `## セッション記録`,
