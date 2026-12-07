@@ -67,6 +67,15 @@ Use `/chronicle:distill` while a session still has marks or beats. Pi Chronicle 
 /chronicle:distill → select "flow" → sends a follow-up prompt for Progress/chronicle-distill-flow-20260605-1430.md
 ```
 
+The format chooser offers the four shipped formats, and the prompt carries the matching format contract:
+
+- `flow` — chronological work flow, decisions, blockers, reverts, milestones, and next action
+- `textbook` — learner-facing explanation with background, steps, cautions, and terms
+- `essay` — reflective prose about what changed, why, and what was learned
+- `fiction` — short narrative entrypoint aligned with `/chronicle:novel`, but reached from the format chooser
+
+`/chronicle:distill` calls no LLM directly and synchronously writes no file — it hands the rendered prompt to Pi. Canceling the format chooser is a no-op; with no active session, or a session that has no marks or beats yet, it warns instead.
+
 The follow-up prompt includes the session name, project key, start time, mark count, beat count, and chronological entries such as:
 
 ```markdown
@@ -76,7 +85,7 @@ The follow-up prompt includes the session name, project key, start time, mark co
 - 15:00 — beat:blocker — npm provenance 設定確認が未完
 ```
 
-A typical `flow` artifact can then summarize the work flow, decisions, blockers, reverts, milestones, and next action in Markdown.
+The follow-up agent then writes one Markdown artifact that satisfies the chosen format's contract, grounded only in the recorded marks and beats.
 
 Running `/chronicle:distill flow` again in the same session keeps the first artifact: the prompt recommends `Progress/chronicle-distill-flow-20260605-1430-2.md` (then `-3.md`, … for the first free path) and states that the earlier artifact at the unsuffixed path must be kept, not deleted or overwritten.
 
