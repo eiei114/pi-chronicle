@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.19] - 2026-12-07
+
+### Changed
+
+- Verify compatibility with Pi SDK 1.7.0, pin the development/test SDK dependencies, and refresh the actual-host smoke evidence.
+
 ## [0.3.18] - 2026-12-07
 
 ### Fixed

@@ -25,10 +25,10 @@ const reportPath = process.argv.includes("--update-curated-report")
   : resolve(root, ".tmp/pi-sdk-smoke.json");
 const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const frozenVersions = {
-  "@earendil-works/pi-agent-core": "1.6.0",
-  "@earendil-works/pi-ai": "1.6.0",
-  "@earendil-works/pi-coding-agent": "1.6.0",
-  "@earendil-works/pi-tui": "1.6.0",
+  "@earendil-works/pi-agent-core": "1.7.0",
+  "@earendil-works/pi-ai": "1.7.0",
+  "@earendil-works/pi-coding-agent": "1.7.0",
+  "@earendil-works/pi-tui": "1.7.0",
 };
 const requiredAssertionIds = {
   extension_load: ["extension_registered"],
@@ -186,7 +186,12 @@ function makeCase(name, processes, assertions, extra = {}) {
     exit_code,
     passed,
     evidence: evidenceFor(processes, extra.projectFiles ?? []),
-    assertions,
+    // Pass/fail is decided on the raw observations above; the recorded strings
+    // are sanitized so the committed report carries no host-specific paths.
+    assertions: assertions.map((item) => ({
+      ...item,
+      observed: sanitizeEvidence(item.observed),
+    })),
     hasUnhandledError: processes.some((process) => process.hasUnhandledError),
     hasLoadError: processes.some((process) => process.hasLoadError),
   };
@@ -386,7 +391,7 @@ try {
     verification_contract: VERIFICATION_CONTRACT,
     sdk_versions: sdkVersions,
     platform: process.platform,
-    model_inference: "none; actual Pi 1.6.0 host handles deterministic extension RPC commands",
+    model_inference: "none; actual Pi 1.7.0 host handles deterministic extension RPC commands",
     isolated_agent_dir: true,
     process_timeout_ms: TIMEOUT_MS,
     unhandled_errors: cases.filter((item) => item.hasUnhandledError).length,

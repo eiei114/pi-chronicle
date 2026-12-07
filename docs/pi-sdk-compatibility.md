@@ -1,12 +1,12 @@
-# Pi SDK 1.6.0 compatibility
+# Pi SDK 1.7.0 compatibility
 
 `pi-chronicle` is typechecked and behavior-smoked against these exact
 development/test SDK pins:
 
-- `@earendil-works/pi-agent-core`: `1.6.0`
-- `@earendil-works/pi-ai`: `1.6.0`
-- `@earendil-works/pi-coding-agent`: `1.6.0`
-- `@earendil-works/pi-tui`: `1.6.0`
+- `@earendil-works/pi-agent-core`: `1.7.0`
+- `@earendil-works/pi-ai`: `1.7.0`
+- `@earendil-works/pi-coding-agent`: `1.7.0`
+- `@earendil-works/pi-tui`: `1.7.0`
 
 These exact versions are development/test pins. Public peer dependency ranges
 remain `*`, so consumers retain control of their Pi host version.
@@ -14,9 +14,9 @@ remain `*`, so consumers retain control of their Pi host version.
 The extension APIs used by this package—`ExtensionAPI`,
 `ExtensionCommandContext`, `pi.registerCommand`,
 `pi.on("session_start", ...)`, `pi.sendUserMessage`, and the `ctx.ui`
-notification, status, input, and select methods—typecheck and load on 1.6.0.
+notification, status, input, and select methods—typecheck and load on 1.7.0.
 The historical API notes below describe changes introduced in earlier SDK
-releases; the current exact-pin compatibility evidence is for 1.6.0.
+releases; the current exact-pin compatibility evidence is for 1.7.0.
 The upstream v1.2.0 release changed `before_agent_start` events to a
 `messageType` union (`user` events have `prompt` and `images`; `custom` events
 have `message` and no `prompt`) and requires `deliverAs` for startup
@@ -41,18 +41,31 @@ it defines no `Component` or `Container` subclass, overrides no `render()`, and
 imports nothing from `pi-tui` or `pi-ai`, so this breaking change does not reach
 this package. The check is a source search over `extensions/`, `lib/`, and
 `scripts/` (no `Container`/`Component`/`render()` override hits) plus the
-1.6.0 smoke run below, which keeps all five behavior cases green through a real
-host.
+1.6.0 smoke run recorded for that pin, which kept all five behavior cases green
+through a real host.
+
+The v1.7.0 release removes install telemetry: the `/api/report-install`
+reporting for new installs and updates, the `enableInstallTelemetry` setting
+(`SettingsManager.getEnableInstallTelemetry()` /
+`setEnableInstallTelemetry()`), and the `PI_TELEMETRY` environment variable.
+`pi-chronicle` registers commands only: it reads no Pi settings, reports no
+telemetry, and never sets `PI_TELEMETRY`, so no registered command or extension
+component loses an API it uses. The check is a source search over the
+repository—no `PI_TELEMETRY`, `enableInstallTelemetry`, `report-install`, or
+`SettingsManager` hit outside the lockfile's transitive
+`@earendil-works/pi-telemetry` entry—plus the 1.7.0 smoke run below, which
+keeps all five behavior cases green through a real host.
 
 Reviewed the upstream
 [Pi v1.2.0](https://github.com/earendil-works/pi/releases/tag/v1.2.0),
 [v1.3.0](https://github.com/earendil-works/pi/releases/tag/v1.3.0),
 [v1.4.0](https://github.com/earendil-works/pi/releases/tag/v1.4.0),
-[v1.5.0](https://github.com/earendil-works/pi/releases/tag/v1.5.0), and
-[v1.6.0](https://github.com/earendil-works/pi/releases/tag/v1.6.0) release
+[v1.5.0](https://github.com/earendil-works/pi/releases/tag/v1.5.0),
+[v1.6.0](https://github.com/earendil-works/pi/releases/tag/v1.6.0), and
+[v1.7.0](https://github.com/earendil-works/pi/releases/tag/v1.7.0) release
 notes; no deprecated or removed API used by this package needs replacement.
 
-Run `npm run smoke:pi` for a real, local Pi 1.6.0 RPC host check. It loads this package
+Run `npm run smoke:pi` for a real, local Pi 1.7.0 RPC host check. It loads this package
 through the pinned CLI, checks actual session-start registration and the
 `/chronicle:status` feature response, verifies the handled empty-export warning
 without creating project files, starts a second host to verify reload and clean
