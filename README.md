@@ -43,6 +43,8 @@ Pin a specific version when you want reproducible installs:
 pi install npm:pi-chronicle@0.3.19
 ```
 
+The pinned example follows the latest published npm release, which `docs/release.md` records as the single source of truth; `package.json` on `main` may be ahead of npm while a release is pending.
+
 Install into the current project instead of your user Pi settings:
 
 ```bash
