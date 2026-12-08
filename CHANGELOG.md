@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.20] - 2026-12-08
+
+### Changed
+
+- Pin the README install example to the published `0.3.19` release and extend the `docs/release.md` recovery log through `0.3.19`, so the `(latest)` marker, the release summary line and the README pin move together. `ROADMAP.md` release status now records the published `0.3.19` line instead of the stale `0.3.10` one. Documentation only: no command, behaviour or release-workflow change.
+
 ## [0.3.19] - 2026-12-07
 
 ### Changed
