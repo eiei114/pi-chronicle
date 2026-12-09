@@ -81,7 +81,7 @@ A failing check is expected between a version bump on `main` and its auto-releas
 
 ### Recover a missed publish for an existing tag
 
-1. Confirm Trusted Publishing is working (see DOT-493 root cause: no `registry-url` in `setup-node`).
+1. Confirm Trusted Publishing is working (no `registry-url` in `setup-node`).
 2. In GitHub Actions, run **Publish to npm** → `workflow_dispatch` with `ref` set to the tag (for example `v0.1.1`).
 3. If a **newer** version is already on npm `latest`, backfill with a non-`latest` dist-tag:
 
@@ -117,4 +117,4 @@ npm rejects applying `latest` to an older version when a higher version is alrea
 
 Current published release line is `0.3.19`: npm `latest` is `0.3.19`. The latest marker in the table above is the single source of truth that `tests/docs-sync.test.mjs` reads, so the README pin and this sentence cannot drift apart silently. GitHub releases `0.3.1`–`0.3.4` were periodic patch bumps that were never published to npm and are superseded by `0.3.5`. Gap at `0.1.1` is documented; optional backfill only if semver completeness is required (non-`latest` dist-tag).
 
-Full investigation for run 28700780370: [docs/investigations/failed-npm-publish-run-2026-07-04.md](./investigations/failed-npm-publish-run-2026-07-04.md).
+The 2026-07-04 backfill publish run 28700780370 failed because npm refused to apply the implicit `latest` dist-tag to the older `0.1.1`; no release change was needed.
