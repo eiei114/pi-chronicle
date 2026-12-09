@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.22] - 2026-12-09
+
+### Fixed
+
+- Finish the shared session guards across the chronicle commands: `/chronicle:novel` with no active session now reports "No active session to turn into a novel." instead of the generic guard whose second sentence only fits commands that record entries, and `/chronicle:status` notifies its no-active-session guard at level `warning`, the severity `/chronicle:mark`, `/chronicle:beat`, `/chronicle:end`, `/chronicle:export`, `/chronicle:distill` and `/chronicle:novel` already used for the same condition. The `Session has no marks or beats yet.` detail line on `/chronicle:status` and every existing guard string are unchanged.
+
 ## [0.3.21] - 2026-12-09
 
 ### Fixed

@@ -85,7 +85,7 @@ describe("chronicle:status", () => {
     await getCommand(commands, "chronicle:status").handler("", context.ctx);
 
     assert.deepEqual(context.notifications, [
-      { message: NO_ACTIVE_SESSION, level: "info" },
+      { message: NO_ACTIVE_SESSION, level: "warning" },
     ]);
   });
 

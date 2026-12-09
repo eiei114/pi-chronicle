@@ -16,8 +16,8 @@ import {
 } from "../lib/prompt.ts";
 import {
   EMPTY_SESSION_ENTRIES,
-  NO_ACTIVE_SESSION,
   NO_ACTIVE_SESSION_DISTILL,
+  NO_ACTIVE_SESSION_NOVEL,
 } from "../lib/session-messages.ts";
 
 const DISTILL_FORMATS = ["flow", "textbook", "essay", "fiction"];
@@ -192,8 +192,9 @@ describe("chronicle:novel", () => {
     await getCommand(commands, "chronicle:novel").handler("", context.ctx);
 
     assert.deepEqual(context.notifications, [
-      { message: NO_ACTIVE_SESSION, level: "warning" },
+      { message: NO_ACTIVE_SESSION_NOVEL, level: "warning" },
     ]);
+    assert.doesNotMatch(context.notifications[0].message, /auto-start/);
     assert.equal(sentMessages.length, 0);
   });
 

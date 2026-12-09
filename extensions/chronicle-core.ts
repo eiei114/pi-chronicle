@@ -58,7 +58,7 @@ export function registerChronicleStatus(
     handler: async (_args: string, ctx: ExtensionCommandContext) => {
       const session = getSession();
       if (!session) {
-        ctx.ui.notify(NO_ACTIVE_SESSION, "info");
+        ctx.ui.notify(NO_ACTIVE_SESSION, "warning");
         return;
       }
 
