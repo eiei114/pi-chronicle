@@ -9,6 +9,7 @@ import { formatChronicleFooterStatus, formatTime } from "./chronicle-core.ts";
 export function registerChronicleMark(
   pi: ExtensionAPI,
   getSession: () => ChronicleSession | undefined,
+  now: () => Date = () => new Date(),
 ): void {
   pi.registerCommand("chronicle:mark", {
     description: "Add a mark to the current chronicle session",
@@ -22,12 +23,12 @@ export function registerChronicleMark(
       const label = await ctx.ui.input("Mark label:");
       if (label === undefined || label.trim() === "") return;
 
-      session.marks.push({ time: new Date(), label: label.trim() });
+      // One capture reads the clock once: the stored time and the confirmation
+      // must be the same instant, or a minute boundary prints the next minute.
+      const at = now();
+      session.marks.push({ time: at, label: label.trim() });
       ctx.ui.setStatus("chronicle", formatChronicleFooterStatus(session));
-      ctx.ui.notify(
-        `Mark: ${label.trim()} @ ${formatTime(new Date())}`,
-        "info",
-      );
+      ctx.ui.notify(`Mark: ${label.trim()} @ ${formatTime(at)}`, "info");
     },
   });
 }
