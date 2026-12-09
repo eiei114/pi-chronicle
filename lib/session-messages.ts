@@ -9,6 +9,9 @@ export const EMPTY_SESSION_ENTRIES =
 /** Distill-specific variant of the no-active-session guard. */
 export const NO_ACTIVE_SESSION_DISTILL = "No active session to distill.";
 
+/** Novel-specific variant of the no-active-session guard. */
+export const NO_ACTIVE_SESSION_NOVEL = "No active session to turn into a novel.";
+
 export function SNAPSHOT_SAVED(filePath: string): string {
   return `Chronicle snapshot saved: ${filePath}`;
 }

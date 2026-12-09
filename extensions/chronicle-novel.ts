@@ -12,7 +12,7 @@ import {
 } from "../lib/prompt.ts";
 import {
   EMPTY_SESSION_ENTRIES,
-  NO_ACTIVE_SESSION,
+  NO_ACTIVE_SESSION_NOVEL,
 } from "../lib/session-messages.ts";
 import { join } from "node:path";
 
@@ -25,7 +25,7 @@ export function registerChronicleNovel(
     handler: async (_args: string, ctx: ExtensionCommandContext) => {
       const session = getSession();
       if (!session) {
-        ctx.ui.notify(NO_ACTIVE_SESSION, "warning");
+        ctx.ui.notify(NO_ACTIVE_SESSION_NOVEL, "warning");
         return;
       }
 
