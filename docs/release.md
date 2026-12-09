@@ -77,6 +77,8 @@ gh release list --repo eiei114/pi-chronicle --limit 10
 
 `release:sync-check` fails when npm `latest` does not match `package.json`. It warns (without failing) when older GitHub releases are missing on npm but `latest` is correct — common after a failed intermediate publish that was later superseded.
 
+The `Release sync` workflow (`.github/workflows/release-sync.yml`) runs this check once a day and on manual dispatch with read-only `contents: read` permissions and no secrets, so drift shows up as a failed scheduled run. `tests/release-sync-workflow.test.mjs` keeps it wired.
+
 A failing check is expected between a version bump on `main` and its auto-release run, because `package.json` is then ahead of npm `latest`. It is also the check that catches the opposite, worse case: a checkout whose `package.json` is behind the published release.
 
 ### Recover a missed publish for an existing tag
