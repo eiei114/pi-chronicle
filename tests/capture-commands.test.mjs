@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { registerChronicleBeat } from "../extensions/chronicle-beat.ts";
 import { registerChronicleMark } from "../extensions/chronicle-mark.ts";
-import { formatTime } from "../extensions/chronicle-core.ts";
+import {
+  CHRONICLE_LABEL_MAX_CODE_POINTS,
+  formatTime,
+} from "../extensions/chronicle-core.ts";
 import { BEAT_TYPE_LABELS } from "../lib/session.ts";
 
 function createHarness({ selectedType, label, now } = {}) {
@@ -208,5 +211,66 @@ describe("Chronicle capture commands", () => {
         level: "info",
       },
     ]);
+  });
+
+  it("normalises a multi-line mark label to a single stored line and single-line notify", async () => {
+    const { session, notifications, run } = createHarness({
+      label: "first line\nsecond line",
+    });
+
+    await run("chronicle:mark");
+
+    assert.deepEqual(session.marks.map(({ label }) => label), ["first line second line"]);
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].message.includes("\n"), false);
+    assert.match(notifications[0].message, /^Mark: first line second line @ /);
+  });
+
+  it("normalises a multi-line beat label and preserves a mid-line # as text", async () => {
+    const { session, notifications, run } = createHarness({
+      selectedType: BEAT_TYPE_LABELS.decision,
+      label: "decide #1\r\nthen do it",
+    });
+
+    await run("chronicle:beat");
+
+    assert.deepEqual(session.beats.map(({ type, label }) => ({ type, label })), [
+      { type: "decision", label: "decide #1 then do it" },
+    ]);
+    assert.equal(notifications.length, 1);
+    assert.equal(notifications[0].message.includes("\n"), false);
+    assert.match(notifications[0].message, /^Beat: decision · decide #1 then do it @ /);
+  });
+
+  it("collapses control characters and whitespace runs in labels", async () => {
+    const { session, run } = createHarness({
+      label: "  alpha\t\tbeta\u0000gamma\n\n",
+    });
+
+    await run("chronicle:mark");
+
+    assert.deepEqual(session.marks.map(({ label }) => label), ["alpha beta gamma"]);
+  });
+
+  it("cuts an over-long label to the code-point bound with a trailing ellipsis and no lone surrogate", async () => {
+    // 301 emoji = 301 code points (602 UTF-16 code units) — exceeds the bound.
+    const overlong = "😀".repeat(CHRONICLE_LABEL_MAX_CODE_POINTS + 1);
+    const { session, notifications, run } = createHarness({
+      selectedType: BEAT_TYPE_LABELS.try,
+      label: overlong,
+    });
+
+    await run("chronicle:beat");
+
+    assert.equal(session.beats.length, 1);
+    const stored = session.beats[0].label;
+    const codePoints = Array.from(stored);
+    // 300 code points + trailing ellipsis = 301 code points total.
+    assert.equal(codePoints.length, CHRONICLE_LABEL_MAX_CODE_POINTS + 1);
+    assert.equal(codePoints.at(-1), "…");
+    assert.equal(codePoints.slice(0, -1).every((cp) => cp === "😀"), true);
+    // No lone surrogate: re-encoding is stable.
+    assert.equal(stored, Buffer.from(stored, "utf8").toString("utf8"));
+    assert.equal(notifications[0].message.includes("…"), true);
   });
 });

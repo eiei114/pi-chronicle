@@ -38,6 +38,7 @@ optional closing note
 - **Title:** `# Chronicle — <session name>` uses the session name verbatim.
 - **Marks:** each timestamped label is `- HH:MM — label`.
 - **Beats:** each typed entry (`decision`, `blocker`, `milestone`, `try`, or `revert`) is `### HH:MM · type · label`.
+- **Labels:** mark and beat labels are single-line. Before storing, Pi Chronicle collapses every whitespace run (including newlines and tabs) and control character to a single space, then trims. An empty label after normalization is treated as a cancelled capture (nothing is recorded). A label longer than 300 Unicode code points is cut to 300 code points on a code-point boundary and a trailing `…` is appended.
 - **Closing:** `## Closing` is written only when `/chronicle:end` receives a non-empty closing note. `/chronicle:export` never writes it.
 - **Empty fields:** `## Marks` and `## Beats` are always emitted. With no entries, each heading is followed by an empty line; no placeholder list item is generated. The `started:` and `ended:` fields are always emitted.
 - **Links:** the renderer does not create links or escape labels. Markdown link syntax entered in a label or closing note is preserved verbatim.

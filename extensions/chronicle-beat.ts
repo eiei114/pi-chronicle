@@ -5,7 +5,11 @@ import type {
 import type { ChronicleSession } from "../lib/session.ts";
 import { BEAT_TYPE_LABELS, BEAT_TYPES } from "../lib/session.ts";
 import { NO_ACTIVE_SESSION } from "../lib/session-messages.ts";
-import { formatChronicleFooterStatus, formatTime } from "./chronicle-core.ts";
+import {
+  formatChronicleFooterStatus,
+  formatTime,
+  normalizeChronicleLabel,
+} from "./chronicle-core.ts";
 
 export function registerChronicleBeat(
   pi: ExtensionAPI,
@@ -32,8 +36,10 @@ export function registerChronicleBeat(
       );
       if (!beatType) return;
 
-      const label = await ctx.ui.input("Label:");
-      if (label === undefined || label.trim() === "") return;
+      const raw = await ctx.ui.input("Label:");
+      if (raw === undefined) return;
+      const label = normalizeChronicleLabel(raw);
+      if (label === "") return;
 
       // One capture reads the clock once: the stored time and the confirmation
       // must be the same instant, or a minute boundary prints the next minute.
@@ -41,11 +47,11 @@ export function registerChronicleBeat(
       session.beats.push({
         time: at,
         type: beatType,
-        label: label.trim(),
+        label,
       });
       ctx.ui.setStatus("chronicle", formatChronicleFooterStatus(session));
       ctx.ui.notify(
-        `Beat: ${beatType} · ${label.trim()} @ ${formatTime(at)}`,
+        `Beat: ${beatType} · ${label} @ ${formatTime(at)}`,
         "info",
       );
     },
