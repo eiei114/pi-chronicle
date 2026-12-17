@@ -4,7 +4,11 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 import type { ChronicleSession } from "../lib/session.ts";
 import { NO_ACTIVE_SESSION } from "../lib/session-messages.ts";
-import { formatChronicleFooterStatus, formatTime } from "./chronicle-core.ts";
+import {
+  formatChronicleFooterStatus,
+  formatTime,
+  normalizeChronicleLabel,
+} from "./chronicle-core.ts";
 
 export function registerChronicleMark(
   pi: ExtensionAPI,
@@ -20,15 +24,17 @@ export function registerChronicleMark(
         return;
       }
 
-      const label = await ctx.ui.input("Mark label:");
-      if (label === undefined || label.trim() === "") return;
+      const raw = await ctx.ui.input("Mark label:");
+      if (raw === undefined) return;
+      const label = normalizeChronicleLabel(raw);
+      if (label === "") return;
 
       // One capture reads the clock once: the stored time and the confirmation
       // must be the same instant, or a minute boundary prints the next minute.
       const at = now();
-      session.marks.push({ time: at, label: label.trim() });
+      session.marks.push({ time: at, label });
       ctx.ui.setStatus("chronicle", formatChronicleFooterStatus(session));
-      ctx.ui.notify(`Mark: ${label.trim()} @ ${formatTime(at)}`, "info");
+      ctx.ui.notify(`Mark: ${label} @ ${formatTime(at)}`, "info");
     },
   });
 }

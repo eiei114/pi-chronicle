@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.23] - 2026-12-17
+
+### Fixed
+
+- Normalise mark and beat labels at capture: newlines, tabs, and other control characters collapse to a single space and the result is trimmed before storing, so a multi-line or control-character label no longer breaks the chronicle markdown structure. An empty label after normalization is treated as a cancelled capture (nothing recorded, no footer update, no notification). Labels longer than 300 Unicode code points are cut to 300 code points on a code-point boundary with a trailing `…`. `docs/chronicle-format.md` documents the single-line rule and the bound.
+
 ## [0.3.22] - 2026-12-09
 
 ### Fixed

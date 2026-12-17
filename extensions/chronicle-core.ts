@@ -10,6 +10,24 @@ import {
   NO_ACTIVE_SESSION,
 } from "../lib/session-messages.ts";
 
+export const CHRONICLE_LABEL_MAX_CODE_POINTS = 300;
+
+/**
+ * Normalise a user-entered mark/beat label for storage and display.
+ * - Collapse every whitespace run (including newlines/tabs) and control
+ *   character to a single space, then trim.
+ * - Return "" when nothing remains (caller treats as cancelled capture).
+ * - Cap at CHRONICLE_LABEL_MAX_CODE_POINTS on a code-point boundary, appending
+ *   "…" when truncated (no lone surrogate).
+ */
+export function normalizeChronicleLabel(raw: string): string {
+  const collapsed = raw.replace(/[\p{Cc}\s]+/gu, " ").trim();
+  if (collapsed === "") return "";
+  const codePoints = Array.from(collapsed);
+  if (codePoints.length <= CHRONICLE_LABEL_MAX_CODE_POINTS) return collapsed;
+  return codePoints.slice(0, CHRONICLE_LABEL_MAX_CODE_POINTS).join("") + "…";
+}
+
 export function formatChronicleFooterStatus(session: ChronicleSession): string {
   const { key } = session.project;
   const marks = session.marks.length;
