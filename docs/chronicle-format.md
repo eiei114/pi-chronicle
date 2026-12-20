@@ -61,6 +61,7 @@ optional closing note
 - If `Progress/chronicle-YYYYMMDD-HHmm.md` already exists, `/chronicle:export` warns, replaces nothing, and leaves the session active. The filename comes from the session start time, so retrying at the same destination while it's occupied will warn again, even after recording more entries.
 - If you need a fresh checkpoint, inspect the existing file first. Only if you own it and choose to free that exact path, move it to a safe location to preserve it, then retry `/chronicle:export`. Copying the file alone does not free the path. If you don't own the file, leave it in place; you can keep capturing without exporting again.
 - `/chronicle:end` is for finalization, not collision recovery. It can replace the file at the same destination and closes the session on success.
+- That replacement is atomic: `/chronicle:end` writes the final markdown to a temporary file in the same `Progress/` folder and renames it over the destination, so the file at that path is either the previous version or the new one, never a truncated mix. A save that fails before the rename leaves the previous file byte-identical and removes the temporary file.
 - Canceling the `/chronicle:end` closing-note prompt writes nothing: any existing file at that destination stays byte-identical and the session stays active. An empty answer is not a cancel — it finalizes and overwrites with no `## Closing` section.
 - Historical chronicle files from earlier sessions (different start times) are never touched by either command.
 
