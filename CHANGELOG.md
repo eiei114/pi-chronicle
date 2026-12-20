@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.24] - 2026-12-20
+
+### Fixed
+
+- Replace the chronicle file through a temporary sibling so a failed save cannot truncate it: `/chronicle:end` now renders the final markdown into a `chronicle-<start>.md.<pid>-<random>.tmp` file in the same `Progress/` folder and renames it over the destination, so a full disk, a killed Pi, or a filesystem error mid-write leaves the previous chronicle byte-for-byte intact instead of a half-written file at the path the session's marks and beats were recorded for. The temporary sibling is removed on every failure path, so a crash loop cannot leave `.tmp` files in `Progress/`. `/chronicle:export` keeps claiming its destination with an exclusive create: an existing file still returns the unchanged `FILE_EXISTS` refusal with nothing written and no temporary file created, and both commands' notifications are unchanged.
+
 ## [0.3.23] - 2026-12-17
 
 ### Fixed

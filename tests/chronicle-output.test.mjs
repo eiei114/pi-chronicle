@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import fs, {
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   chronicleFilePath,
@@ -136,5 +138,115 @@ describe("writeChronicleSnapshot", () => {
     const filePath = join(progressDir, "chronicle-20260605-1430.md");
     assert.deepEqual(result, { ok: true, filePath });
     assert.equal(readFileSync(filePath, "utf8"), renderChronicle(session, endedAt));
+  });
+
+  it("replaces an existing chronicle through a temporary sibling in the same directory", (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-output-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const filePath = chronicleFilePath(session);
+    writeFileSync(filePath, "earlier export snapshot", "utf8");
+    const endedAt = new Date(2026, 5, 5, 15, 10);
+    const renames = [];
+    const realRename = renameSync;
+    const rename = t.mock.method(fs, "renameSync", (from, to) => {
+      renames.push({ from, to });
+      return realRename(from, to);
+    });
+    syncBuiltinESMExports();
+    try {
+      const result = writeChronicleSnapshot(session, { endedAt, overwrite: true });
+
+      assert.equal(result.ok, true);
+      assert.equal(
+        readFileSync(filePath, "utf8"),
+        renderChronicle(session, endedAt),
+      );
+      assert.equal(renames.length, 1);
+      assert.equal(renames[0].to, filePath);
+      assert.equal(dirname(renames[0].from), progressDir);
+      assert.match(
+        basename(renames[0].from),
+        /^chronicle-20260605-1430\.md\.\d+-[0-9a-f]{12}\.tmp$/,
+      );
+      assert.deepEqual(readdirSync(progressDir), [basename(filePath)]);
+    } finally {
+      rename.mock.restore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it("keeps the previous chronicle byte-for-byte when the replace step fails", (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-output-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const filePath = chronicleFilePath(session);
+    const previous = Buffer.from("# Chronicle — 2026-06-05\n\nwritten before the failure\n");
+    writeFileSync(filePath, previous);
+    const rename = t.mock.method(fs, "renameSync", () => {
+      throw Object.assign(new Error("No space left on device"), { code: "ENOSPC" });
+    });
+    syncBuiltinESMExports();
+    try {
+      assert.throws(
+        () => writeChronicleSnapshot(session, {
+          endedAt: new Date(2026, 5, 5, 15, 10),
+          overwrite: true,
+        }),
+        { code: "ENOSPC" },
+      );
+      assert.deepEqual(readFileSync(filePath), previous);
+      assert.deepEqual(readdirSync(progressDir), [basename(filePath)]);
+    } finally {
+      rename.mock.restore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it("removes the temporary sibling when the temporary write fails", (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-output-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const filePath = chronicleFilePath(session);
+    const previous = "earlier export snapshot";
+    writeFileSync(filePath, previous, "utf8");
+    const realWrite = writeFileSync;
+    const write = t.mock.method(fs, "writeFileSync", (path, ...args) => {
+      if (String(path).endsWith(".tmp")) {
+        throw Object.assign(new Error("No space left on device"), { code: "ENOSPC" });
+      }
+      return realWrite(path, ...args);
+    });
+    syncBuiltinESMExports();
+    try {
+      assert.throws(
+        () => writeChronicleSnapshot(session, {
+          endedAt: new Date(2026, 5, 5, 15, 10),
+          overwrite: true,
+        }),
+        { code: "ENOSPC" },
+      );
+      assert.equal(readFileSync(filePath, "utf8"), previous);
+      assert.deepEqual(readdirSync(progressDir), [basename(filePath)]);
+    } finally {
+      write.mock.restore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it("leaves no temporary sibling behind when it refuses to overwrite", (t) => {
+    const progressDir = mkdtempSync(join(tmpdir(), "pi-chronicle-output-"));
+    t.after(() => rmSync(progressDir, { recursive: true, force: true }));
+    const session = makeSession(progressDir);
+    const filePath = chronicleFilePath(session);
+    writeFileSync(filePath, "existing snapshot", "utf8");
+
+    const result = writeChronicleSnapshot(session, {
+      endedAt: new Date(2026, 5, 5, 15, 10),
+      overwrite: false,
+    });
+
+    assert.deepEqual(result, { ok: false, reason: "FILE_EXISTS", filePath });
+    assert.deepEqual(readdirSync(progressDir), [basename(filePath)]);
   });
 });
