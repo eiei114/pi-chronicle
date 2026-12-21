@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### CI
+
+- Pin `actions/checkout` and `actions/setup-node` in `release-sync.yml` to the same full commit SHAs and Node version as `ci.yml`, and extend the release-sync workflow test to catch a drift back to floating refs or a diverging Node version.
+
 ## [0.3.24] - 2026-12-20
 
 ### Fixed
