@@ -6,6 +6,13 @@
 
 - Pin `actions/checkout` and `actions/setup-node` in `release-sync.yml` to the same full commit SHAs and Node version as `ci.yml`, and extend the release-sync workflow test to catch a drift back to floating refs or a diverging Node version.
 
+## [0.3.26] - 2026-12-23
+
+### Changed
+
+- Bump the pi-sdk group to `@mariozechner/pi-coding-agent` 1.35.0 / `@mariozechner/pi-ai` 1.35.0 / `@mariozechner/pi-tui` 1.35.0 / `@sinclair/typebox` 0.34.49 (#105).
+- Update the smoke test to install the latest `pi-coding-agent` with a matching `pi-ai` peer so `npm test` stays compatible with the bumped SDK.
+
 ## [0.3.25] - 2026-12-22
 
 ### Changed
